@@ -1,0 +1,10 @@
+# IntelliJ IDEA
+.idea/
+*.iml
+
+# Java build output
+target/
+build/
+.gradle/
+out/
+
