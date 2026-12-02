@@ -9,6 +9,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
+import org.postgresql.util.PSQLException;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
@@ -58,11 +59,13 @@ public class PacienteService {
             Paciente salvo = repository.saveAndFlush(paciente);
             return new PacienteCadastroDto.Resposta(salvo.getId());
         } catch (DataIntegrityViolationException erro) {
-            // A restrição do banco também protege contra cadastros simultâneos.
-            if (erro.getCause() instanceof ConstraintViolationException violacao
-                    && "uk_pacientes_email".equalsIgnoreCase(violacao.getConstraintName())) {
+        // Identifica a duplicata pelos campos enviados pelo PostgreSQL.
+        if (erro.getMostSpecificCause() instanceof PSQLException pg
+                && "23505".equals(pg.getSQLState())
+                && pg.getServerErrorMessage() != null
+                && "uk_pacientes_email".equals(pg.getServerErrorMessage().getConstraint())) {
                 throw new ResponseStatusException(
-                        HttpStatus.CONFLICT, "E-mail já cadastrado."
+                    HttpStatus.CONFLICT, "E-mail já cadastrado."
                 );
             }
 
