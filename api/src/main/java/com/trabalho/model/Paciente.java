@@ -46,7 +46,7 @@ public class Paciente {
     @Column(nullable = false, length = 30)
     private String sexo;
 
-    // O JPA usa este construtor para carregar pacientes do banco.
-    protected Paciente() {
+    // Usado pelo JPA e pelo serviço de cadastro.
+    public Paciente() {
     }
 }
