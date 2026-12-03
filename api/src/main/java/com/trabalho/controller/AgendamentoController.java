@@ -24,8 +24,7 @@ public class AgendamentoController {
 
     public AgendamentoController(
             AgendamentoService service,
-            DisponibilidadeService disponibilidade
-    ) {
+            DisponibilidadeService disponibilidade) {
         this.service = service;
         this.disponibilidade = disponibilidade;
     }
@@ -33,16 +32,17 @@ public class AgendamentoController {
     // Valida o horário recebido e pede ao serviço para criar a reserva.
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public AgendamentoDto.Resposta agendar(
-            @Valid @RequestBody AgendamentoDto.Agendar entrada
-    ) {
+    public AgendamentoDto.Resposta agendar(@Valid @RequestBody AgendamentoDto.Agendar entrada) {
         return service.agendar(entrada);
     }
     // Mostra os horários livres dos sete dias da semana solicitada.
     @GetMapping("/disponibilidade/{semana}")
-    public List<DisponibilidadeService.DiaDisponivel> listarDisponibilidade(
-            @PathVariable("semana") int semana
-    ) {
+    public List<DisponibilidadeService.DiaDisponivel> listarDisponibilidade(@PathVariable("semana") int semana) {
         return disponibilidade.listarSemana(semana);
+    }
+    // Recebe o novo horário e pede ao serviço para atualizar a reserva do paciente.
+    @PostMapping("/reagendar")
+    public AgendamentoDto.Resposta reagendar(@Valid @RequestBody AgendamentoDto.Reagendar entrada) {
+        return service.reagendar(entrada);
     }
 }
