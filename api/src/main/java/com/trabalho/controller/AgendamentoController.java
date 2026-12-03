@@ -12,6 +12,8 @@ import org.springframework.web.bind.annotation.RestController;
 import com.trabalho.service.DisponibilidadeService;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.http.CacheControl;
+import org.springframework.http.ResponseEntity;
 
 import java.util.List;
 
@@ -52,10 +54,13 @@ public class AgendamentoController {
             @Valid @RequestBody AgendamentoDto.Cancelar entrada) {
         return service.cancelar(entrada);
     }
-    // Devolve os agendamentos do paciente identificado pelas credenciais.
+    // Devolve as reservas do paciente e impede o armazenamento em cache HTTP.
     @PostMapping("/meus")
-    public List<AgendamentoDto.Resposta> listarMeus(
-            @RequestBody AgendamentoDto.Consultar entrada) {
-        return service.listarMeus(entrada);
+    public ResponseEntity<List<AgendamentoDto.Resposta>> listarMeus(
+            @RequestBody AgendamentoDto.Consultar entrada
+    ) {
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(service.listarMeus(entrada));
     }
 }
