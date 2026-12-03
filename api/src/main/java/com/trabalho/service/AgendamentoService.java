@@ -8,28 +8,57 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class AgendamentoService {
 
     private final AgendamentoRepository repository;
     private final AutenticacaoPacienteService autenticacao;
+    private final DisponibilidadeService disponibilidade;
 
     // Recebe o repositório e o serviço que verifica as credenciais do paciente.
     public AgendamentoService(
             AgendamentoRepository repository,
-            AutenticacaoPacienteService autenticacao
+            AutenticacaoPacienteService autenticacao,
+            DisponibilidadeService disponibilidade
     ) {
         this.repository = repository;
         this.autenticacao = autenticacao;
+        this.disponibilidade = disponibilidade;
     }
 
     // Reserva o horário para o paciente identificado pelas credenciais.
     public AgendamentoDto.Resposta agendar(AgendamentoDto.Agendar entrada) {
         Long pacienteId = autenticacao.autenticar(entrada.email(), entrada.senha());
-        Agendamento agendamento = new Agendamento(pacienteId, entrada.horario());
 
+        // Confere se o horário pertence à grade da clínica e está livre antes de gravar.
+        disponibilidade.validarHorarioParaReserva(entrada.horario(), null);
+
+        Agendamento agendamento = new Agendamento(pacienteId, entrada.horario());
         return salvar(agendamento);
+    }
+
+    // Reagenda uma reserva ativa que pertence ao paciente autenticado.
+    @Transactional
+    public AgendamentoDto.Resposta reagendar(AgendamentoDto.Reagendar entrada) {
+        Long pacienteId = autenticacao.autenticar(entrada.email(), entrada.senha());
+
+        Agendamento reserva = repository.findByIdAndPacienteId(
+                entrada.agendamentoId(), pacienteId
+        ).orElseThrow(() -> new ResponseStatusException(
+                HttpStatus.NOT_FOUND, "Agendamento não encontrado."
+        ));
+
+        if (reserva.getStatus() == Agendamento.Status.CANCELADO) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "O agendamento está cancelado."
+            );
+        }
+
+        disponibilidade.validarHorarioParaReserva(entrada.novoHorario(), reserva.getHorario());
+        reserva.setHorario(entrada.novoHorario());
+        return salvar(reserva);
     }
 
     // Grava a reserva e converte a violação do índice de horário em conflito.

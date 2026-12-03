@@ -55,33 +55,69 @@ public class DisponibilidadeService {
         return dias;
     }
 
-    // Gera horários de uma hora e retira os que já passaram ou se sobrepõem a reservas.
+    // Filtra a grade do dia pelos horários futuros e livres.
     private List<OffsetDateTime> horariosLivres(
-            LocalDate data, OffsetDateTime agora, List<OffsetDateTime> ocupados
-    ) {
-        List<OffsetDateTime> livres = new ArrayList<>();
+            LocalDate data, OffsetDateTime agora, List<OffsetDateTime> ocupados) {
+        return horariosDoDia(data).stream()
+                .filter(horario -> horario.isAfter(agora))
+                .filter(horario -> !temSobreposicao(horario, ocupados))
+                .toList();
+    }
+
+    // Gera a grade de uma hora nos dois turnos, de segunda a sexta.
+    private List<OffsetDateTime> horariosDoDia(LocalDate data) {
+        List<OffsetDateTime> horarios = new ArrayList<>();
+
         if (data.getDayOfWeek().getValue() > 5) {
-            return livres;
+            return horarios;
         }
 
         for (Turno turno : TURNOS) {
             for (LocalTime hora = turno.inicio();
                  !hora.plusHours(1).isAfter(turno.fim());
                  hora = hora.plusHours(1)) {
-                OffsetDateTime inicio = data.atTime(hora).atZone(FUSO).toOffsetDateTime();
-                OffsetDateTime fim = inicio.plusHours(1);
-
-                boolean ocupado = ocupados.stream().anyMatch(reserva ->
-                        reserva.isBefore(fim) && reserva.plusHours(1).isAfter(inicio)
-                );
-
-                if (inicio.isAfter(agora) && !ocupado) {
-                    livres.add(inicio);
-                }
+                horarios.add(data.atTime(hora).atZone(FUSO).toOffsetDateTime());
             }
         }
 
-        return livres;
+        return horarios;
+    }
+
+    // Confere se o horário pedido está na grade e se a consulta inteira está livre.
+    public void validarHorarioParaReserva(OffsetDateTime horario, OffsetDateTime horarioAtual) {
+        LocalDate data = horario.atZoneSameInstant(FUSO).toLocalDate();
+
+        if (!horario.isAfter(OffsetDateTime.now(FUSO))
+                || horariosDoDia(data).stream().noneMatch(horario::isEqual)) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Escolha um horário futuro da grade da clínica."
+            );
+        }
+
+        List<OffsetDateTime> ocupados = repository.buscarHorariosOcupados(
+                Agendamento.Status.AGENDADO, horario.minusHours(1), horario.plusHours(1)
+        );
+
+        // Desconsidera a própria reserva ao conferir o novo horário.
+        if (horarioAtual != null) {
+            ocupados = ocupados.stream()
+                    .filter(reserva -> !reserva.isEqual(horarioAtual))
+                    .toList();
+        }
+
+        if (temSobreposicao(horario, ocupados)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Horário já ocupado.");
+        }
+    }
+
+    // Detecta conflito entre consultas de uma hora, inclusive reservas antigas fora da grade.
+    private boolean temSobreposicao(
+            OffsetDateTime horario, List<OffsetDateTime> ocupados) {
+        OffsetDateTime fim = horario.plusHours(1);
+
+        return ocupados.stream().anyMatch(reserva ->
+                reserva.isBefore(fim) && reserva.plusHours(1).isAfter(horario)
+        );
     }
 
     public record DiaDisponivel(LocalDate data, List<OffsetDateTime> horariosLivres) {
