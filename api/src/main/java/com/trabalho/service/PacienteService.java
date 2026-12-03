@@ -4,6 +4,7 @@ import com.trabalho.dto.PacienteCadastroDto;
 import com.trabalho.model.Paciente;
 import com.trabalho.repository.PacienteRepository;
 import org.hibernate.exception.ConstraintViolationException;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -19,14 +20,16 @@ public class PacienteService {
 
     private final PacienteRepository repository;
     private final PasswordEncoder passwordEncoder;
+    private final PoliticaSenhaService politicaSenha;
 
-    // O Spring injeta o repositório e o BCrypt configurado em SenhaConfig.
     public PacienteService(
             PacienteRepository repository,
-            PasswordEncoder passwordEncoder
+            PasswordEncoder passwordEncoder,
+            PoliticaSenhaService politicaSenha
     ) {
         this.repository = repository;
         this.passwordEncoder = passwordEncoder;
+        this.politicaSenha = politicaSenha;
     }
 
     // Converte os dados recebidos em um paciente e salva apenas o hash da senha.
@@ -43,7 +46,7 @@ public class PacienteService {
                     HttpStatus.BAD_REQUEST, "O e-mail deve ter até 254 caracteres."
             );
         }
-
+        politicaSenha.validar(entrada, email);
         Paciente paciente = new Paciente();
         paciente.setNome(entrada.nome());
         paciente.setNomeSocial(entrada.nomeSocial());
