@@ -10,6 +10,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+
 @Service
 public class AgendamentoService {
 
@@ -80,11 +82,7 @@ public class AgendamentoService {
     private AgendamentoDto.Resposta salvar(Agendamento agendamento) {
         try {
             Agendamento salvo = repository.saveAndFlush(agendamento);
-            return new AgendamentoDto.Resposta(
-                    salvo.getId(),
-                    salvo.getHorario(),
-                    salvo.getStatus().name()
-            );
+            return paraResposta(salvo);
         } catch (DataIntegrityViolationException erro) {
             if (erro.getMostSpecificCause() instanceof PSQLException pg
                     && "23505".equals(pg.getSQLState())
@@ -98,5 +96,23 @@ public class AgendamentoService {
 
             throw erro;
         }
+    }
+    // Busca as reservas pelo ID obtido na autenticação.
+    public List<AgendamentoDto.Resposta> listarMeus(AgendamentoDto.Consultar entrada) {
+        Long pacienteId = autenticacao.autenticar(entrada.email(), entrada.senha());
+
+        return repository.findByPacienteIdOrderByHorarioDescIdDesc(pacienteId)
+                .stream()
+                .map(this::paraResposta)
+                .toList();
+    }
+
+    // Monta a mesma resposta usada nas operações de agendamento.
+    private AgendamentoDto.Resposta paraResposta(Agendamento reserva) {
+        return new AgendamentoDto.Resposta(
+                reserva.getId(),
+                reserva.getHorario(),
+                reserva.getStatus().name()
+        );
     }
 }

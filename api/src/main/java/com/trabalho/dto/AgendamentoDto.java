@@ -48,6 +48,15 @@ public final class AgendamentoDto {
         }
     }
 
+    // Recebe as credenciais para consultar os próprios agendamentos.
+    public record Consultar(String email, String senha) {
+
+        @Override
+        public String toString() {
+            return "AgendamentoDto.Consultar";
+        }
+    }
+
     // Devolve os dados da reserva após a operação.
     public record Resposta(Long id, OffsetDateTime horario, String status) {
     }

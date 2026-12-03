@@ -49,8 +49,13 @@ public class AgendamentoController {
     // Recebe o ID da reserva e as credenciais de quem pede o cancelamento.
     @PostMapping("/cancelar")
     public AgendamentoDto.Resposta cancelar(
-            @Valid @RequestBody AgendamentoDto.Cancelar entrada
-    ) {
+            @Valid @RequestBody AgendamentoDto.Cancelar entrada) {
         return service.cancelar(entrada);
+    }
+    // Devolve os agendamentos do paciente identificado pelas credenciais.
+    @PostMapping("/meus")
+    public List<AgendamentoDto.Resposta> listarMeus(
+            @RequestBody AgendamentoDto.Consultar entrada) {
+        return service.listarMeus(entrada);
     }
 }

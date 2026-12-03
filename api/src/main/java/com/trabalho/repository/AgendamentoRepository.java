@@ -30,4 +30,6 @@ public interface AgendamentoRepository extends JpaRepository<Agendamento, Long> 
             @Param("inicio") OffsetDateTime inicio,
             @Param("fim") OffsetDateTime fim
     );
+    // Lista as reservas do paciente, das datas mais recentes para as mais antigas.
+    List<Agendamento> findByPacienteIdOrderByHorarioDescIdDesc(Long pacienteId);
 }
