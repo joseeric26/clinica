@@ -45,4 +45,12 @@ public class AgendamentoController {
     public AgendamentoDto.Resposta reagendar(@Valid @RequestBody AgendamentoDto.Reagendar entrada) {
         return service.reagendar(entrada);
     }
+
+    // Recebe o ID da reserva e as credenciais de quem pede o cancelamento.
+    @PostMapping("/cancelar")
+    public AgendamentoDto.Resposta cancelar(
+            @Valid @RequestBody AgendamentoDto.Cancelar entrada
+    ) {
+        return service.cancelar(entrada);
+    }
 }

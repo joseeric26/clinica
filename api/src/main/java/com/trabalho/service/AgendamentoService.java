@@ -61,6 +61,21 @@ public class AgendamentoService {
         return salvar(reserva);
     }
 
+    // Cancela a reserva do paciente autenticado e libera o horário na agenda.
+    @Transactional
+    public AgendamentoDto.Resposta cancelar(AgendamentoDto.Cancelar entrada) {
+        Long pacienteId = autenticacao.autenticar(entrada.email(), entrada.senha());
+
+        Agendamento reserva = repository.findByIdAndPacienteId(
+                entrada.agendamentoId(), pacienteId
+        ).orElseThrow(() -> new ResponseStatusException(
+                HttpStatus.NOT_FOUND, "Agendamento não encontrado."
+        ));
+
+        reserva.setStatus(Agendamento.Status.CANCELADO);
+        return salvar(reserva);
+    }
+
     // Grava a reserva e converte a violação do índice de horário em conflito.
     private AgendamentoDto.Resposta salvar(Agendamento agendamento) {
         try {
