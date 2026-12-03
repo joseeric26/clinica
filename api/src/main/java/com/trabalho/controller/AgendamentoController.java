@@ -9,15 +9,25 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import com.trabalho.service.DisponibilidadeService;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/agendamentos")
 public class AgendamentoController {
 
     private final AgendamentoService service;
+    private final DisponibilidadeService disponibilidade;
 
-    public AgendamentoController(AgendamentoService service) {
+    public AgendamentoController(
+            AgendamentoService service,
+            DisponibilidadeService disponibilidade
+    ) {
         this.service = service;
+        this.disponibilidade = disponibilidade;
     }
 
     // Valida o horário recebido e pede ao serviço para criar a reserva.
@@ -27,5 +37,12 @@ public class AgendamentoController {
             @Valid @RequestBody AgendamentoDto.Agendar entrada
     ) {
         return service.agendar(entrada);
+    }
+    // Mostra os horários livres dos sete dias da semana solicitada.
+    @GetMapping("/disponibilidade/{semana}")
+    public List<DisponibilidadeService.DiaDisponivel> listarDisponibilidade(
+            @PathVariable("semana") int semana
+    ) {
+        return disponibilidade.listarSemana(semana);
     }
 }
